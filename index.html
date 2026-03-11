@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>NOKOINDONET</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,Segoe UI,sans-serif}
+        body{background:#f5f7fb;min-height:100vh;display:flex;flex-direction:column}
+        
+        /* NAVBAR */
+        .navbar{
+            background:white;padding:15px 25px;box-shadow:0 2px 15px rgba(0,0,0,0.05);
+            display:flex;justify-content:space-between;align-items:center
+        }
+        .left{display:flex;align-items:center;gap:15px}
+        .menu-btn{font-size:28px;cursor:pointer;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px}
+        .menu-btn:hover{background:#f0f0f0}
+        .marquee{font-size:24px;font-weight:800;color:#2563eb;overflow:hidden;width:250px;white-space:nowrap}
+        .marquee span{display:inline-block;animation:geser 8s linear infinite}
+        @keyframes geser{0%{transform:translateX(0)}50%{transform:translateX(-50%)}100%{transform:translateX(0)}}
+        .saldo-top{background:#2563eb;color:white;padding:8px 20px;border-radius:40px;font-weight:700;font-size:16px}
+        
+        /* SIDEBAR */
+        .sidebar-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.3);z-index:1000;display:none}
+        .sidebar{position:fixed;top:0;left:-300px;width:280px;height:100%;background:white;box-shadow:5px 0 20px rgba(0,0,0,0.1);z-index:1001;transition:0.3s;padding:25px 15px;border-radius:0 20px 20px 0}
+        .sidebar.active{left:0}
+        .capsule{width:100%;padding:15px 20px;margin:8px 0;border:2px solid #eaeef2;border-radius:60px;background:white;font-size:16px;font-weight:600;cursor:pointer;text-align:left}
+        .capsule:hover{border-color:#2563eb;background:#f8fafc}
+        
+        /* MAIN CONTENT */
+        .main-content{flex:1;display:flex;justify-content:center;align-items:center;padding:20px}
+        .center-box{max-width:500px;width:100%;background:white;border-radius:40px;padding:40px;box-shadow:0 20px 60px rgba(0,0,0,0.08)}
+        
+        /* LOGIN/REGISTER */
+        .login-container,.register-container{display:none}
+        .login-container.active,.register-container.active{display:block}
+        h2{font-size:32px;margin-bottom:30px;color:#1e293b}
+        input{width:100%;padding:18px;margin:15px 0;border:2px solid #e2e8f0;border-radius:20px;font-size:16px}
+        input:focus{outline:none;border-color:#2563eb}
+        .btn{width:100%;padding:18px;background:#2563eb;color:white;border:none;border-radius:60px;font-size:18px;font-weight:700;cursor:pointer;margin:20px 0}
+        .link{color:#2563eb;cursor:pointer;text-align:center;margin-top:15px;font-size:15px}
+        .link:hover{text-decoration:underline}
+        
+        /* APP PAGE */
+        .app-container{display:none;width:100%}
+        .app-container.active{display:block}
+        .page{display:none}
+        .page.active{display:block}
+        .saldo-big{background:#f8fafc;padding:30px;border-radius:25px;text-align:center;margin-bottom:30px}
+        .saldo-big .amount{font-size:48px;font-weight:800;color:#2563eb}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:15px;margin:30px 0}
+        .country{background:white;border:2px solid #eaeef2;border-radius:20px;padding:20px;cursor:pointer;transition:0.3s}
+        .country:hover{border-color:#2563eb;transform:translateY(-3px)}
+        .country.selected{border-color:#2563eb;background:#f0f7ff}
+        .country.disabled{opacity:0.5;pointer-events:none;background:#f1f5f9}
+        .country-price{color:#2563eb;font-weight:800;font-size:20px;margin-top:8px}
+        .list-nomor{margin-top:40px;padding:20px 0}
+        .nomor-item{display:flex;justify-content:space-between;align-items:center;padding:20px;background:#f8fafc;border-radius:16px;margin:15px 0;border-left:6px solid #2563eb}
+        .nomor-number{font-size:20px;font-weight:700;font-family:monospace;margin-top:5px}
+        .status{font-size:13px;padding:6px 16px;border-radius:30px;background:#fef9c3;color:#854d0e}
+        .status.exp{background:#fee2e2;color:#991b1b}
+        
+        /* POPUP */
+        .popup{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);display:none;justify-content:center;align-items:center;z-index:2000}
+        .popup-content{background:white;padding:30px;border-radius:30px;text-align:center;max-width:300px}
+        .popup-content button{margin-top:20px;padding:12px 30px;background:#2563eb;color:white;border:none;border-radius:30px;cursor:pointer}
+        .loader{width:60px;height:60px;border:5px solid #e2e8f0;border-top:5px solid #2563eb;border-radius:50%;margin:20px auto;animation:spin 1s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="left">
+            <div class="menu-btn" onclick="toggleMenu()">☰</div>
+            <div class="marquee"><span>NOKOINDONET</span></div>
+        </div>
+        <div class="saldo-top" id="saldoTop">Rp 0</div>
+    </div>
+
+    <div class="sidebar-overlay" id="overlay" onclick="toggleMenu()"></div>
+    <div class="sidebar" id="sidebar">
+        <h3 style="margin-bottom:20px">☰ MENU</h3>
+        <button class="capsule" onclick="pindah('deposit')">💰 DEPOSIT</button>
+        <button class="capsule" onclick="pindah('beli')">📱 BELI NOMOR</button>
+        <button class="capsule" onclick="pindah('riwayat')">📋 RIWAYAT</button>
+        <button class="capsule" onclick="pindah('bantuan')">❓ BANTUAN</button>
+        <button class="capsule" onclick="pindah('akun')">⚙️ AKUN</button>
+        <button class="capsule" style="border-color:#f00;color:#f00" onclick="logout()">🚪 LOGOUT</button>
+    </div>
+
+    <div class="main-content">
+        <div class="center-box">
+            <!-- LOGIN PAGE -->
+            <div class="login-container active" id="loginPage">
+                <h2>🔐 Login</h2>
+                <input type="email" id="loginEmail" placeholder="Email">
+                <input type="password" id="loginPassword" placeholder="Password">
+                <button class="btn" onclick="login()">MASUK</button>
+                <div class="link" onclick="showRegister()">Belum ada akun? sini register</div>
+            </div>
+
+            <!-- REGISTER PAGE -->
+            <div class="register-container" id="registerPage">
+                <h2>📝 Register</h2>
+                <input type="email" id="regEmail" placeholder="Email">
+                <input type="password" id="regPassword" placeholder="Password (min 7)">
+                <button class="btn" onclick="register()">BUAT AKUN</button>
+                <div class="link" onclick="showLogin()">Sudah punya akun? Login</div>
+            </div>
+
+            <!-- APP PAGE (NOKOS) -->
+            <div class="app-container" id="appContainer">
+                <!-- DEPOSIT -->
+                <div class="page active" id="page-deposit">
+                    <div class="saldo-big">
+                        <div style="color:#64748b;margin-bottom:5px">SALDO ANDA</div>
+                        <div class="amount" id="saldoDisplay">Rp 0</div>
+                    </div>
+                    <div>
+                        <label style="font-size:16px;font-weight:500">JUMLAH DEPOSIT (MAX 10 JT)</label>
+                        <input type="number" id="jumlahDeposit" min="1000" max="10000000" placeholder="Masukkan nominal">
+                    </div>
+                    <button class="btn" onclick="prosesDeposit()">💳 DEPOSIT</button>
+                </div>
+
+                <!-- BELI NOMOR -->
+                <div class="page" id="page-beli">
+                    <h2 style="font-size:28px;margin-bottom:20px">📱 Pilih Nomor</h2>
+                    <div class="grid" id="negaraList">
+                        <div class="country" onclick="pilihNegara(0)" id="neg0"><div style="font-weight:600">🇮🇩 INDONESIA</div><div class="country-price">Rp 2.500</div></div>
+                        <div class="country" onclick="pilihNegara(1)" id="neg1"><div style="font-weight:600">🇮🇳 INDIA</div><div class="country-price">Rp 13.000</div></div>
+                        <div class="country" onclick="pilihNegara(2)" id="neg2"><div style="font-weight:600">🇵🇰 PAKISTAN</div><div class="country-price">Rp 15.000</div></div>
+                        <div class="country disabled" id="neg3"><div style="font-weight:600">🇨🇱 CHILI</div><div class="country-price">HABIS</div></div>
+                        <div class="country" onclick="pilihNegara(4)" id="neg4"><div style="font-weight:600">🇨🇳 CHINA</div><div class="country-price">Rp 7.000</div></div>
+                        <div class="country" onclick="pilihNegara(5)" id="neg5"><div style="font-weight:600">🇲🇾 MALAYSIA</div><div class="country-price">Rp 17.000</div></div>
+                    </div>
+                    <button class="btn" onclick="beliNomor()" id="btnBeli" disabled>🔒 PILIH NEGARA</button>
+                    
+                    <div class="list-nomor" id="nomorList">
+                        <h3 style="margin-bottom:20px">📋 Nomor Aktif</h3>
+                        <div id="daftarNomor"></div>
+                    </div>
+                </div>
+
+                <!-- RIWAYAT -->
+                <div class="page" id="page-riwayat">
+                    <h2>📜 RIWAYAT</h2>
+                    <p style="color:#64748b;margin-top:30px">Belum ada transaksi</p>
+                </div>
+
+                <!-- BANTUAN -->
+                <div class="page" id="page-bantuan">
+                    <h2>❓ BANTUAN</h2>
+                    <p style="margin-top:30px">Hubungi: @nokoindonet</p>
+                </div>
+
+                <!-- AKUN -->
+                <div class="page" id="page-akun">
+                    <h2>⚙️ AKUN</h2>
+                    <p style="margin-top:30px" id="userEmailDisplay">Email: -</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP -->
+    <div class="popup" id="popup">
+        <div class="popup-content">
+            <h2 id="popupTitle">❌ ERROR</h2>
+            <p id="popupMsg"></p>
+            <button onclick="closePopup()">OK</button>
+        </div>
+    </div>
+
+    <div class="popup" id="popupLoading">
+        <div class="popup-content">
+            <h2>MEMPROSES</h2>
+            <div class="loader"></div>
+            <p>Proses...</p>
+        </div>
+    </div>
+
+    <script>
+        // DATA USER
+        let users = JSON.parse(localStorage.getItem('nokosUsers')) || {}
+        let currentUser = localStorage.getItem('nokosCurrentUser') || null
+        
+        // CEK SESSION
+        if(currentUser) {
+            document.getElementById('loginPage').classList.remove('active')
+            document.getElementById('appContainer').classList.add('active')
+            loadUserData()
+        }
+
+        // FUNGSI LOGIN
+        function login() {
+            let email = document.getElementById('loginEmail').value.trim()
+            let pass = document.getElementById('loginPassword').value.trim()
+            
+            if(!email || !pass) {
+                showPopup('❌ GAGAL', 'Email & password harus diisi!')
+                return
+            }
+            
+            if(users[email] && users[email] === pass) {
+                currentUser = email
+                localStorage.setItem('nokosCurrentUser', email)
+                document.getElementById('loginPage').classList.remove('active')
+                document.getElementById('appContainer').classList.add('active')
+                loadUserData()
+            } else {
+                showPopup('❌ GAGAL', 'Akun tidak ditemukan!')
+            }
+        }
+
+        // FUNGSI REGISTER
+        function register() {
+            let email = document.getElementById('regEmail').value.trim()
+            let pass = document.getElementById('regPassword').value.trim()
+            
+            if(!email || !pass) {
+                showPopup('❌ GAGAL', 'Semua harus diisi!')
+                return
+            }
+            
+            if(pass.length < 7) {
+                showPopup('❌ GAGAL', 'Password minimal 7 karakter!')
+                return
+            }
+            
+            if(users[email]) {
+                showPopup('❌ GAGAL', 'Email sudah terdaftar!')
+                return
+            }
+            
+            users[email] = pass
+            localStorage.setItem('nokosUsers', JSON.stringify(users))
+            showPopup('✅ SUKSES', 'Akun berhasil dibuat! Silakan login.')
+            showLogin()
+        }
+
+        function showRegister() {
+            document.getElementById('loginPage').classList.remove('active')
+            document.getElementById('registerPage').classList.add('active')
+        }
+
+        function showLogin() {
+            document.getElementById('registerPage').classList.remove('active')
+            document.getElementById('loginPage').classList.add('active')
+        }
+
+        function logout() {
+            currentUser = null
+            localStorage.removeItem('nokosCurrentUser')
+            document.getElementById('appContainer').classList.remove('active')
+            document.getElementById('loginPage').classList.add('active')
+            document.getElementById('loginEmail').value = ''
+            document.getElementById('loginPassword').value = ''
+        }
+
+        function loadUserData() {
+            document.getElementById('userEmailDisplay').innerHTML = `Email: ${currentUser}`
+            saldo = localStorage.getItem('nokosSaldo_' + currentUser) ? parseInt(localStorage.getItem('nokosSaldo_' + currentUser)) : 150000
+            nomorList = localStorage.getItem('nokosNomor_' + currentUser) ? JSON.parse(localStorage.getItem('nokosNomor_' + currentUser)) : []
+            updateSaldo()
+            renderNomor()
+        }
+
+        function simpanDataUser() {
+            if(currentUser) {
+                localStorage.setItem('nokosSaldo_' + currentUser, saldo)
+                localStorage.setItem('nokosNomor_' + currentUser, JSON.stringify(nomorList))
+            }
+        }
+
+        function showPopup(title, msg) {
+            document.getElementById('popupTitle').innerHTML = title
+            document.getElementById('popupMsg').innerHTML = msg
+            document.getElementById('popup').style.display = 'flex'
+        }
+
+        function closePopup() {
+            document.getElementById('popup').style.display = 'none'
+        }
+
+        // ========== CODE NOKOS ==========
+        let saldo = 150000
+        let nomorList = []
+        let selectedNegara = -1
+        let dataNegara = [
+            {nama:'INDONESIA',harga:2500,kode:'🇮🇩'},
+            {nama:'INDIA',harga:13000,kode:'🇮🇳'},
+            {nama:'PAKISTAN',harga:15000,kode:'🇵🇰'},
+            {nama:'CHILI',harga:0,kode:'🇨🇱',habis:true},
+            {nama:'CHINA',harga:7000,kode:'🇨🇳'},
+            {nama:'MALAYSIA',harga:17000,kode:'🇲🇾'}
+        ]
+
+        function toggleMenu(){
+            document.getElementById('sidebar').classList.toggle('active')
+            document.getElementById('overlay').style.display = document.getElementById('sidebar').classList.contains('active') ? 'block' : 'none'
+        }
+
+        function pindah(page){
+            document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'))
+            document.getElementById('page-'+page).classList.add('active')
+            toggleMenu()
+            if(page==='beli') {
+                renderNegara()
+                renderNomor()
+            }
+        }
+
+        function renderNegara(){
+            for(let i=0;i<dataNegara.length;i++){
+                let el = document.getElementById('neg'+i)
+                if(el){
+                    if(dataNegara[i].habis){
+                        el.classList.add('disabled')
+                        el.setAttribute('onclick','')
+                    }else{
+                        el.classList.remove('disabled')
+                        el.setAttribute('onclick',`pilihNegara(${i})`)
+                    }
+                }
+            }
+        }
+
+        function pilihNegara(idx){
+            document.querySelectorAll('.country').forEach(c=>c.classList.remove('selected'))
+            document.getElementById('neg'+idx).classList.add('selected')
+            selectedNegara = idx
+            document.getElementById('btnBeli').disabled = false
+            document.getElementById('btnBeli').innerHTML = `💳 BELI ${dataNegara[idx].nama} Rp ${dataNegara[idx].harga.toLocaleString()}`
+        }
+
+        function prosesDeposit(){
+            let jumlah = parseInt(document.getElementById('jumlahDeposit').value)
+            if(!jumlah || jumlah < 1 || jumlah > 10000000){
+                showPopup('❌ GAGAL', 'Maksimal Rp 10.000.000')
+                return
+            }
+            document.getElementById('popupLoading').style.display='flex'
+            setTimeout(()=>{
+                document.getElementById('popupLoading').style.display='none'
+                saldo += jumlah
+                updateSaldo()
+                simpanDataUser()
+                showPopup('✅ BERHASIL', `Deposit Rp ${jumlah.toLocaleString()} berhasil!`)
+                document.getElementById('jumlahDeposit').value=''
+            },4000)
+        }
+
+        function beliNomor(){
+            if(selectedNegara===-1) return
+            let negara = dataNegara[selectedNegara]
+            if(saldo < negara.harga){
+                showPopup('❌ GAGAL', 'Saldo tidak cukup!')
+                return
+            }
+            
+            saldo -= negara.harga
+            updateSaldo()
+            
+            let prefix = ['0812','0813','0821','0852','0877','0896','0856','0814','0822','0853']
+            let nomorBaru = prefix[Math.floor(Math.random()*prefix.length)] + Math.floor(Math.random()*10000000).toString().padStart(7,'0')
+            
+            nomorList.unshift({
+                negara: negara.nama,
+                kode: negara.kode,
+                nomor: nomorBaru,
+                waktu: new Date().toISOString()
+            })
+            
+            simpanDataUser()
+            renderNomor()
+            showPopup('✅ BERHASIL', `Berhasil beli nomor ${negara.nama}`)
+        }
+
+        function renderNomor(){
+            let html = ''
+            for(let n of nomorList){
+                let now = new Date()
+                let waktu = new Date(n.waktu)
+                let diff = Math.floor((now - waktu)/1000/60)
+                let statusText = diff<10 ? '⏳ Pending' : '⌛ Expired'
+                let statusClass = diff<10 ? 'status' : 'status exp'
+                
+                html += `<div class="nomor-item">
+                    <div>
+                        <div style="font-size:16px;font-weight:600">${n.kode} ${n.negara}</div>
+                        <div class="nomor-number">${n.nomor}</div>
+                    </div>
+                    <div class="${statusClass}">${statusText}</div>
+                </div>`
+            }
+            if(html==='') html = '<p style="color:#94a3b8;text-align:center;padding:20px">Belum ada nomor</p>'
+            document.getElementById('daftarNomor').innerHTML = html
+        }
+
+        function updateSaldo(){
+            document.getElementById('saldoTop').innerHTML = `Rp ${saldo.toLocaleString()}`
+            document.getElementById('saldoDisplay').innerHTML = `Rp ${saldo.toLocaleString()}`
+        }
+
+        // INIT
+        renderNegara()
+        setInterval(renderNomor,10000)
+    </script>
+</body>
+      </html>
